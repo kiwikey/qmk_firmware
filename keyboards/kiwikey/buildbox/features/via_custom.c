@@ -3,7 +3,6 @@
 #include "eeprom_custom.h"
 #include "display/qp_graphics.h"
 #include "via_extra.h"
-#include "webhid_stream.h"
 
 #if defined(QUANTUM_PAINTER_ENABLE)
 	#include "display/widgets/qp_menu.h"
@@ -48,10 +47,8 @@ static void via_mark_user_activity(void) {
 #endif // defined(QUANTUM_PAINTER_ENABLE)
 }
 
-/* via_custom_value_command_kb dispatches by channel_id:
-	 id_custom_channel (0)            - this keyboard's own config, handled inline below
-	 WEBHID_CONFIG_CHANNEL_ID (0x20)  - forwarded to webhid_stream_handle_config()
-   Only these command_ids are handled on either channel:
+/* via_custom_value_command_kb handles id_custom_channel (0), this keyboard's own config.
+   Only these command_ids are handled on it:
 		id_custom_set_value                     = 0x07,
 		id_custom_get_value                     = 0x08,
 		id_custom_save                          = 0x09,
@@ -86,10 +83,6 @@ void via_custom_value_command_kb(uint8_t *data, uint8_t length) {
 				break;
 			}
 		}
-		return;
-	}
-	if ( *channel_id == WEBHID_CONFIG_CHANNEL_ID ) { // = 0x20, see features/webhid_stream.h
-		webhid_stream_handle_config(*command_id, value_id_and_data);
 		return;
 	}
 	// Return the unhandled state
@@ -150,8 +143,7 @@ bool via_command_kb(uint8_t *data, uint8_t length) {
 	}
 
 	// Only commands that *change* something count as activity - VIA's periodic
-	// reads don't, and neither does the web mirror's PING (WEBHID_CONFIG_CHANNEL_ID),
-	// or an open mirror tab would keep the display awake forever.
+	// reads don't, or an open VIA tab would keep the display awake forever.
 	switch (*command_id) {
 		case id_dynamic_keymap_set_keycode:
 		case id_dynamic_keymap_reset:
@@ -159,12 +151,8 @@ bool via_command_kb(uint8_t *data, uint8_t length) {
 		case id_dynamic_keymap_macro_set_buffer:
 		case id_dynamic_keymap_macro_reset:
 		case id_custom_save:
-			via_mark_user_activity();
-			break;
 		case id_custom_set_value:
-			if (data[1] != WEBHID_CONFIG_CHANNEL_ID) {
-				via_mark_user_activity();
-			}
+			via_mark_user_activity();
 			break;
 		default:
 			break;

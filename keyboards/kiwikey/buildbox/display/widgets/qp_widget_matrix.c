@@ -81,15 +81,17 @@ void widget_matrix_render_kc_basic(uint16_t posx, uint16_t posy, uint16_t keycod
 	widget_matrix_render_kc_lines(posx, posy, lines, 1);
 }
 
-/***  Render macro keycodes (QK_MACRO_0..31): "M" + its number (M0, M1, ...) on 1 line
+_Static_assert(VIA_EXTRA_MACRO_COUNT <= 64, "widget_matrix_render_kc_macro() masks the macro number to 6 bits and has room for 2 digits");
+
+/***  Render macro keycodes (QK_MACRO_0..63): "M" + its number (M0, M1, ...) on 1 line
 	A named macro (name set from the web app, stored in EEPROM - see features/via_extra.c)
 	shows its name instead, wrapped after VIA_EXTRA_MACRO_LINE_CHARS characters (max 2 lines)
 ***/
 void widget_matrix_render_kc_macro(uint16_t posx, uint16_t posy, uint16_t keycode) {
-	uint8_t id = (keycode - QK_MACRO_0) & 0x1F; // & 0x1F proves the 0-31 bound to the compiler (QK_MACRO_0..31 is 5 bits)
+	uint8_t id = (keycode - QK_MACRO_0) & 0x3F; // & 0x3F proves the 0-63 bound to the compiler (QK_MACRO_0..63 is 6 bits)
 	const char *name = via_extra_macro_name(id);
 	if (name == NULL) {
-		char buf[4]; // "M" + macro number 0-31 (max 2 digits) + null terminator
+		char buf[4]; // "M" + macro number 0-63 (max 2 digits) + null terminator
 		snprintf(buf, sizeof(buf), "M%d", id);
 		const char *lines[1] = { buf };
 		widget_matrix_render_kc_lines(posx, posy, lines, 1);
@@ -169,7 +171,7 @@ void widget_matrix_render_singlebutton(uint8_t x, uint8_t y, uint8_t hue, uint8_
 			case USER_KEYCODE_RANGE:
 				widget_matrix_render_kc_basic(x_offset, y_offset, keycode);
 				break;
-			case MACRO_KEYCODE_RANGE:
+			case QK_MACRO_0 ... QK_MACRO_0 + VIA_EXTRA_MACRO_COUNT - 1: // QMK's MACRO_KEYCODE_RANGE stops at M31
 				widget_matrix_render_kc_macro(x_offset, y_offset, keycode);
 				break;
 			case QK_MOD_TAP ... QK_LAYER_TAP_MAX: // Mod-Tap (0x2000-0x3FFF) and Layer-Tap (0x4000-0x4FFF) are contiguous

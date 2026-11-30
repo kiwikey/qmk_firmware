@@ -8,7 +8,6 @@
 #include "features/eeprom_custom.h"
 #include "features/knob_custom.h"
 #include "features/via_extra.h"
-#include "features/webhid_stream.h"
 
 #if defined(QUANTUM_PAINTER_ENABLE)
 	#include "display/defines.h"
@@ -51,7 +50,6 @@ void keyboard_post_init_kb(void) {
 		backlight_level_noeeprom(eepdata.display_brightness);
 	#endif // defined(BACKLIGHT_ENABLE)
 
-	keyboard_post_init_webhid_stream(); // no-op stub unless WEBHID_STREAM_ENABLE (webhid_stream.h)
 	keyboard_post_init_user();
 }
 
@@ -61,7 +59,6 @@ void housekeeping_task_kb(void) {
 		housekeeping_task_sensors_handler();
 		housekeeping_task_breakout();
 		housekeeping_task_screensaver();
-		housekeeping_task_webhid_stream();
 	}
 	housekeeping_task_user();
 }

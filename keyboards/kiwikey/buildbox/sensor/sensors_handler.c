@@ -94,8 +94,8 @@ typedef struct {
 } knob_step_action_t;
 
 static const knob_step_action_t knob_step_actions[UI_MODE_COUNT] = {
-	[UI_MODE_MENU_LIST ... UI_MODE_LAYERS_PICK] = { MENU_STEP_SIZE,     menu_process_rotation },  // every Settings Menu page - menu_process_rotation() dispatches by mode
-	[UI_MODE_BREAKOUT]                          = { BREAKOUT_STEP_SIZE, breakout_encoder_tick },  // finer steps for the paddle
+	[UI_MODE_MENU_LIST ... UI_MODE_DIAL_EDIT] = { MENU_STEP_SIZE,     menu_process_rotation },  // every Settings Menu page with a cursor or value - menu_process_rotation() dispatches by mode
+	[UI_MODE_BREAKOUT]                        = { BREAKOUT_STEP_SIZE, breakout_encoder_tick },  // finer steps for the paddle
 };
 
 // Not in any public header, but has external linkage in quantum/keyboard.c.

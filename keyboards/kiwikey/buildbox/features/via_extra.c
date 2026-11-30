@@ -44,14 +44,21 @@ _Static_assert(VIA_EXTRA_EEPROM_ADDR + VIA_EXTRA_EEPROM_SIZE == TOTAL_EEPROM_BYT
 	[4..] VIA_EXTRA_STORED_MACROS records of VIA_EXTRA_MACRO_RECORD_SIZE bytes: len, name[10] (zero padded)
 	Names are short (they are drawn on a key, 2 lines of 5), so a record keeps up to 10 characters.
 	Version 2: records grew from 9 to 11 bytes (8 -> 10 characters), so version 1 data is dropped at boot.
+	Version 3: 64 records instead of 16, so the region grew (180 -> 708 bytes) and now starts lower, at 3228 instead of 3756.
+	           via_extra_macro_load() carries the 16 names of a version 2 region over (its end is the end of the new region).
 ***/
-#define VIA_EXTRA_STORED_MACROS         16
+#define VIA_EXTRA_STORED_MACROS         64
 #define VIA_EXTRA_MACRO_STORED_CHARS    10
 #define VIA_EXTRA_MACRO_RECORD_SIZE     (1 + VIA_EXTRA_MACRO_STORED_CHARS)
 #define VIA_EXTRA_MACRO_IMAGE_SIZE      (VIA_EXTRA_HEADER_SIZE + VIA_EXTRA_STORED_MACROS * VIA_EXTRA_MACRO_RECORD_SIZE)
-#define VIA_EXTRA_MACRO_STORAGE_VERSION 2
+#define VIA_EXTRA_MACRO_STORAGE_VERSION 3
 #define VIA_EXTRA_MACRO_MAGIC0          'M'
 #define VIA_EXTRA_MACRO_MAGIC1          'N'
+// Where the version 2 region was: 16 records, ending where the layer-name region starts (it did not move)
+#define VIA_EXTRA_MACRO_V2_VERSION      2
+#define VIA_EXTRA_MACRO_V2_STORED       16
+#define VIA_EXTRA_MACRO_V2_SIZE         (VIA_EXTRA_HEADER_SIZE + VIA_EXTRA_MACRO_V2_STORED * VIA_EXTRA_MACRO_RECORD_SIZE)
+#define VIA_EXTRA_MACRO_V2_ADDR         (VIA_EXTRA_EEPROM_ADDR - VIA_EXTRA_MACRO_V2_SIZE)
 
 _Static_assert(VIA_EXTRA_MACRO_IMAGE_SIZE <= VIA_EXTRA_MACRO_EEPROM_SIZE, "VIA_EXTRA_MACRO_EEPROM_SIZE (config.h) is too small for the macro-name storage layout");
 _Static_assert(VIA_EXTRA_MACRO_COUNT <= VIA_EXTRA_STORED_MACROS, "more macros than via_extra stores names for - raise VIA_EXTRA_STORED_MACROS");
@@ -59,6 +66,7 @@ _Static_assert(VIA_EXTRA_MACRO_NAME_MAX <= VIA_EXTRA_MACRO_STORED_CHARS, "a macr
 _Static_assert(VIA_EXTRA_MACRO_NAME_MAX <= VIA_EXTRA_NAME_FIELD, "VIA_EXTRA_MACRO_NAME_MAX cannot exceed the 16-byte name field");
 _Static_assert(VIA_EXTRA_MACRO_NAME_MAX <= 2 * VIA_EXTRA_MACRO_LINE_CHARS, "a macro name is drawn on at most 2 lines of VIA_EXTRA_MACRO_LINE_CHARS characters");
 _Static_assert(VIA_EXTRA_MACRO_EEPROM_ADDR + VIA_EXTRA_MACRO_EEPROM_SIZE == VIA_EXTRA_EEPROM_ADDR, "the macro-name region must end exactly where the layer-name region starts");
+_Static_assert(VIA_EXTRA_MACRO_V2_SIZE <= VIA_EXTRA_MACRO_EEPROM_SIZE, "the version 2 macro-name region (16 records) must lie inside the current one");
 
 // RAM copy of the custom macro names, same idea as 'custom' below.
 static struct {
@@ -152,6 +160,9 @@ static bool via_extra_store(void) {
 }
 
 /*** Macro-name storage - the same scheme as the layer names above ***/
+// One scratch image for build/store/load: at 708 bytes it is too big to keep two of them on the stack
+static uint8_t macro_image[VIA_EXTRA_MACRO_IMAGE_SIZE];
+
 static void via_extra_macro_build_image(uint8_t *image) {
 	memset(image, 0, VIA_EXTRA_MACRO_IMAGE_SIZE);
 	uint8_t *records = image + VIA_EXTRA_HEADER_SIZE;
@@ -167,30 +178,18 @@ static void via_extra_macro_build_image(uint8_t *image) {
 }
 
 static bool via_extra_macro_store(void) {
-	uint8_t image[VIA_EXTRA_MACRO_IMAGE_SIZE];
-	uint8_t check[VIA_EXTRA_MACRO_IMAGE_SIZE];
-	via_extra_macro_build_image(image);
-	eeprom_update_block(image, (void *)VIA_EXTRA_MACRO_EEPROM_ADDR, VIA_EXTRA_MACRO_IMAGE_SIZE);
-	eeprom_read_block(check, (const void *)VIA_EXTRA_MACRO_EEPROM_ADDR, VIA_EXTRA_MACRO_IMAGE_SIZE);
-	return memcmp(image, check, VIA_EXTRA_MACRO_IMAGE_SIZE) == 0;
+	via_extra_macro_build_image(macro_image);
+	eeprom_update_block(macro_image, (void *)VIA_EXTRA_MACRO_EEPROM_ADDR, VIA_EXTRA_MACRO_IMAGE_SIZE);
+	for (uint16_t i = 0; i < VIA_EXTRA_MACRO_IMAGE_SIZE; i++) { // read back, byte by byte (no second 708-byte buffer)
+		if (eeprom_read_byte((const uint8_t *)(uintptr_t)(VIA_EXTRA_MACRO_EEPROM_ADDR + i)) != macro_image[i]) return false;
+	}
+	return true;
 }
 
-static void via_extra_macro_load(void) {
-	uint8_t image[VIA_EXTRA_MACRO_IMAGE_SIZE];
-	eeprom_read_block(image, (const void *)VIA_EXTRA_MACRO_EEPROM_ADDR, VIA_EXTRA_MACRO_IMAGE_SIZE);
-
-	memset(macro_custom, 0, sizeof(macro_custom));
-	macro_names_dirty = false;
-
-	bool valid = image[0] == VIA_EXTRA_MACRO_MAGIC0 && image[1] == VIA_EXTRA_MACRO_MAGIC1 && image[2] == VIA_EXTRA_MACRO_STORAGE_VERSION
-	          && image[3] == via_extra_checksum_n(image + VIA_EXTRA_HEADER_SIZE, VIA_EXTRA_STORED_MACROS * VIA_EXTRA_MACRO_RECORD_SIZE);
-	if (!valid) {
-		via_extra_macro_store(); // fresh or erased EEPROM (or the region held old macro bytes): no names
-		return;
-	}
-
-	for (uint8_t i = 0; i < VIA_EXTRA_MACRO_COUNT; i++) {
-		const uint8_t *record = image + VIA_EXTRA_HEADER_SIZE + i * VIA_EXTRA_MACRO_RECORD_SIZE;
+// 'count' records (as stored: len, name) into macro_custom[0..count-1]
+static void via_extra_macro_parse_records(const uint8_t *records, uint8_t count) {
+	for (uint8_t i = 0; i < count && i < VIA_EXTRA_MACRO_COUNT; i++) {
+		const uint8_t *record = records + i * VIA_EXTRA_MACRO_RECORD_SIZE;
 		uint8_t        len    = record[0];
 		bool           ok     = len <= VIA_EXTRA_MACRO_NAME_MAX; // a name longer than today's limit is not shown
 		for (uint8_t j = 0; ok && j < len; j++) {
@@ -201,6 +200,30 @@ static void via_extra_macro_load(void) {
 			memcpy(macro_custom[i].name, record + 1, len); // [len] stays 0 from the memset
 		}
 	}
+}
+
+static void via_extra_macro_load(void) {
+	eeprom_read_block(macro_image, (const void *)VIA_EXTRA_MACRO_EEPROM_ADDR, VIA_EXTRA_MACRO_IMAGE_SIZE);
+
+	memset(macro_custom, 0, sizeof(macro_custom));
+	macro_names_dirty = false;
+
+	bool valid = macro_image[0] == VIA_EXTRA_MACRO_MAGIC0 && macro_image[1] == VIA_EXTRA_MACRO_MAGIC1 && macro_image[2] == VIA_EXTRA_MACRO_STORAGE_VERSION
+	          && macro_image[3] == via_extra_checksum_n(macro_image + VIA_EXTRA_HEADER_SIZE, VIA_EXTRA_STORED_MACROS * VIA_EXTRA_MACRO_RECORD_SIZE);
+	if (valid) {
+		via_extra_macro_parse_records(macro_image + VIA_EXTRA_HEADER_SIZE, VIA_EXTRA_STORED_MACROS);
+		return;
+	}
+
+	// No version 3 names. A board last flashed with 16 macros has its names in the old, smaller region (the tail of this one):
+	// carry them over. Anything else (fresh or erased EEPROM, or the region held macro bytes): no names.
+	uint8_t old[VIA_EXTRA_MACRO_V2_SIZE];
+	eeprom_read_block(old, (const void *)VIA_EXTRA_MACRO_V2_ADDR, sizeof(old));
+	if (old[0] == VIA_EXTRA_MACRO_MAGIC0 && old[1] == VIA_EXTRA_MACRO_MAGIC1 && old[2] == VIA_EXTRA_MACRO_V2_VERSION
+	    && old[3] == via_extra_checksum_n(old + VIA_EXTRA_HEADER_SIZE, VIA_EXTRA_MACRO_V2_STORED * VIA_EXTRA_MACRO_RECORD_SIZE)) {
+		via_extra_macro_parse_records(old + VIA_EXTRA_HEADER_SIZE, VIA_EXTRA_MACRO_V2_STORED);
+	}
+	via_extra_macro_store(); // writes the version 3 region over the old one (and over the macro bytes the smaller buffer gave up)
 }
 
 const char *via_extra_macro_name(uint8_t macro) {

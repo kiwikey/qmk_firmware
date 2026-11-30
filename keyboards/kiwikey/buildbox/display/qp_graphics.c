@@ -256,14 +256,11 @@ typedef struct {
 
 static const ui_button_actions_t ui_button_actions[UI_MODE_COUNT] = {
 	// Settings Menu. On the in-place edit pages both buttons just end the edit
-	// (values apply live while turning the knob); the icon picker is the one page
-	// where Button 1 really cancels.
+	// (values apply live while turning the knob).
 	[UI_MODE_MENU_LIST]        = { menu_exit,                menu_action               },
 	[UI_MODE_MENU_EDIT]        = { menu_submenu_exit,        menu_submenu_exit         },
 	[UI_MODE_DIAL_LIST]        = { dial_menu_exit,           dial_menu_action          },
 	[UI_MODE_DIAL_EDIT]        = { dial_menu_submenu_exit,   dial_menu_submenu_exit    },
-	[UI_MODE_LAYERS_LIST]      = { layers_menu_exit,         layers_menu_action        },
-	[UI_MODE_LAYERS_PICK]      = { layers_menu_submenu_exit, layers_menu_submenu_save  },
 	// Static screens opened from the main list: Button 1 leaves the menu,
 	// Button 2 re-runs the item (a 2nd OK on BOOT TO DFU actually resets)
 	[UI_MODE_MENU_ABOUT]       = { menu_exit,                menu_action               },

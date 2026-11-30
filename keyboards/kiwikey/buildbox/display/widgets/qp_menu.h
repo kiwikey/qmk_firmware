@@ -42,7 +42,6 @@
 	// mode - ui_get_mode(), display/ui_mode.h. These are each page's cursors.
 	extern uint8_t menu_cursor;        // 1-based position in menu_items[]
 	extern uint8_t dial_menu_cursor;   // 1-based position in dial_items[]
-	extern uint8_t layers_menu_cursor; // 1-based layer number + 1
 /**********************************/
 
 /* GLOBAL PROCEDURES - common use */
@@ -65,30 +64,7 @@
 	void dial_menu_action(void);                   // Button 2 on a list item: edit it (UI_MODE_DIAL_EDIT)
 	void dial_menu_submenu_exit(void);             // Button 1 or 2 while editing: back to the DIAL SETTINGS list
 	void dial_menu_render_sidebar(uint8_t item_pos); // item_pos is 1-based; no pagination on this page
-
-	// "LAYERS CONFIG" sub-page - same nested-list shell as "DIAL SETTINGS":
-	// layers_menu_action() ~ dial_menu_action(), UI_MODE_LAYERS_PICK ~ UI_MODE_DIAL_EDIT.
-	// Instead of editing a value though, UI_MODE_LAYERS_PICK is an icon picker - the
-	// scrolling strip beneath the list (qp_menu.c), stepped one icon-width per
-	// encoder detent via layers_menu_scroll_step(). Unlike the in-place edit pages
-	// (which apply changes live as you rotate, so Button 1/2 both just exit), the
-	// picker only touches eepdata.layer_icon[] on Button 2 - Button 1 discards
-	// whatever was scrolled to and leaves it unchanged.
-	void layers_menu_open(void);                    // Button 2 on LAYERS CONFIG
-	void layers_menu_exit(void);                    // Button 1: back to the main list
-	void layers_menu_set_cursor(uint8_t cursor_pos); // cursor_pos is 1..LAYERS_MENU_MAXITEMS
-	void layers_menu_action(void);                  // Button 2 on a list item: pick its icon (UI_MODE_LAYERS_PICK)
-	void layers_menu_submenu_save(void);            // Button 2 (OK) while picking: commit the icon under the selector, back to the list
-	void layers_menu_submenu_exit(void);            // Button 1 (Exit) while picking: discard, back to the list unchanged
-	void layers_menu_scroll_step(bool clockwise);   // encoder rotation while picking - shifts the strip by exactly one icon's width
 /**********************************/
-
-// "LAYERS CONFIG" sub-page: one line per layer, labeled with its real name
-// (layer_names[], qp_widget_layer.c).
-// Only the first LAYERS_MENU_VISIBLE layers are listed: that is how many boxes fit above the icon picker. Icons of
-// further layers (see features/via_extra.c: layers can be added, up to DYNAMIC_KEYMAP_LAYER_COUNT) are set in the VIA app.
-#define LAYERS_MENU_VISIBLE  4
-#define LAYERS_MENU_MAXITEMS ((layer_active_count() < LAYERS_MENU_VISIBLE) ? layer_active_count() : LAYERS_MENU_VISIBLE)
 
 // Index 0 is "OFF" (no screensaver at all, regardless of LCD Timeout); indices
 // 1..4 map to effects[0..3] in qp_widget_screensaver.c (see SCREENSAVER_OFF_INDEX there).

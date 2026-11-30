@@ -49,8 +49,7 @@ Enter the bootloader in 3 ways:
 |---|---|
 | `buildbox.c/.h` | QMK keyboard hooks, custom keycodes |
 | `matrix.c` | 4x4 matrix + 2 direct-pin buttons |
-| `features/` | EEPROM settings (`eeprom_custom`), VIA custom menus (`via_custom`), knob RGB, combos, web mirror (`webhid_*`) |
+| `features/` | EEPROM settings (`eeprom_custom`), VIA custom menus (`via_custom`), knob RGB, combos |
 | `sensor/` | AS5600 driver and knob handling |
 | `display/` | Quantum Painter setup, shared drawing helpers, fonts/images (`resources/`) |
 | `display/widgets/` | Idle-screen widgets, Settings Menu, tutorial, screensavers, Breakout |
-| `web/` | Browser page that mirrors the TFT over WebHID |

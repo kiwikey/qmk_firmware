@@ -14,38 +14,13 @@
 	extern painter_image_handle_t ico32_brightness;
 	extern painter_image_handle_t ico16_arrow_up;   // All arrow icons are
 	extern painter_image_handle_t ico16_arrow_down; // color inverted BLACK <-> WHITE
-	extern painter_image_handle_t ico16_arrow_left;
 	extern painter_image_handle_t ico16_arrow_right;
 	extern painter_image_handle_t ico12_arrow_left;
 	extern painter_image_handle_t ico12_arrow_right;
 	extern painter_image_handle_t ico22_gear;
 
-	// 22x22 batch (display/resources/icons/22x22/) - ico22_gear2 to avoid
-	// colliding with the unrelated ico22_gear above (menu chrome's gear icon)
-	extern painter_image_handle_t ico22_25;
-	extern painter_image_handle_t ico22_47;
-	extern painter_image_handle_t ico22_68;
-	extern painter_image_handle_t ico22_72;
-	extern painter_image_handle_t ico22_74;
-	extern painter_image_handle_t ico22_86;
-	extern painter_image_handle_t ico22_88;
-	extern painter_image_handle_t ico22_application;
-	extern painter_image_handle_t ico22_boss;
-	extern painter_image_handle_t ico22_calculator;
-	extern painter_image_handle_t ico22_color_wheel;
-	extern painter_image_handle_t ico22_component;
-	extern painter_image_handle_t ico22_desktop;
-	extern painter_image_handle_t ico22_earth;
-	extern painter_image_handle_t ico22_favourites;
-	extern painter_image_handle_t ico22_film;
-	extern painter_image_handle_t ico22_game_controller;
-	extern painter_image_handle_t ico22_gear2;
-	extern painter_image_handle_t ico22_globe;
-	extern painter_image_handle_t ico22_heart;
-	extern painter_image_handle_t ico22_heart1;
-	extern painter_image_handle_t ico22_mail;
-	extern painter_image_handle_t ico22_mouse;
-	extern painter_image_handle_t ico22_online;
+	// Papirus 22x22 set, 103 icons: pap_<id> handles (pap_001_text_editor ... pap_103_retroarch), see qp_icons_papirus.def
+	#include "qp_icons_papirus.h"
 
 /* IMAGES & ANIMATIONS */
 	extern painter_image_handle_t gif_bootup01; // only loaded while the boot animation plays (qp_graphics.c) - NULL otherwise

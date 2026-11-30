@@ -65,9 +65,7 @@ void widget_layer_render_layername(uint8_t layer, uint16_t posx, uint16_t posy) 
 							   WIDGET_LAYER_BG);
 
 	// Chosen icon for this layer, next to the name text but still inside the box -
-	// picked in the "LAYERS CONFIG" menu's icon picker (qp_menu.c) and persisted
-	// in eepdata.layer_icon[]. layer_icon_pool_icon()/layer_icon_get_choice() are
-	// the single source of truth, shared with that picker.
+	// set from the web app (features/via_extra.c) and persisted in eepdata.layer_icon[].
 	painter_image_handle_t icon = layer_icon_pool_icon(layer_icon_get_choice(layer));
 	if (icon) { // NULL if it failed to load (qp_includes.c) - its height is read directly below
 		qp_drawimage(bb_display,
@@ -77,30 +75,24 @@ void widget_layer_render_layername(uint8_t layer, uint16_t posx, uint16_t posy) 
 	}
 }
 
-// 22x22 batch (display/resources/icons/22x22/, see qp_includes.h/.c) - the
-// picker in qp_menu.c scrolls through this same pool, index for index.
+// The pool is the Papirus 22x22 set (display/resources/icons/papirus_set_22x22/, list in qp_icons_papirus.def, handles
+// pap_<id> from qp_includes.c) in file order: pool index = file number - 1, protocol icon id = file number (1..103).
+// The table holds the ADDRESSES of the handles (constant, so it lives in flash); the handles themselves are
+// filled in by qp_init_load_files() - hence the dereference below.
 painter_image_handle_t layer_icon_pool_icon(uint8_t pool_index) {
-	painter_image_handle_t pool[] = {
-		ico22_25,          ico22_47,              ico22_68,          ico22_72,    ico22_74,
-		ico22_86,          ico22_88,              ico22_application, ico22_boss,  ico22_calculator,
-		ico22_color_wheel, ico22_component,       ico22_desktop,     ico22_earth, ico22_favourites,
-		ico22_film,        ico22_game_controller, ico22_gear2,       ico22_globe, ico22_heart,
-		ico22_heart1,      ico22_mail,            ico22_mouse,       ico22_online,
+	#define PAP_ICON(id) &pap_##id,
+	static painter_image_handle_t *const pool[] = {
+		#include "display/qp_icons_papirus.def"
 	};
+	#undef PAP_ICON
 	_Static_assert(sizeof(pool) / sizeof(pool[0]) == LAYER_ICON_POOL_COUNT, "pool[] must have exactly LAYER_ICON_POOL_COUNT icons");
-	return pool[pool_index % LAYER_ICON_POOL_COUNT];
+	return *pool[pool_index % LAYER_ICON_POOL_COUNT];
 }
 
 // Per-layer chosen pool index - backed by eepdata.layer_icon[] (features/
-// eeprom_custom.h) so a choice survives a reboot the same way every other
-// setting does: it's just written back to EEPROM whenever eeprom_custom_save()
-// runs (menu_exit(), qp_menu.c), no extra save logic needed here.
+// eeprom_custom.h), so it survives a reboot like every other setting.
 uint8_t layer_icon_get_choice(uint8_t layer) {
 	return eepdata.layer_icon[layer % DYNAMIC_KEYMAP_LAYER_COUNT];
-}
-
-void layer_icon_set_choice(uint8_t layer, uint8_t pool_index) {
-	eepdata.layer_icon[layer % DYNAMIC_KEYMAP_LAYER_COUNT] = pool_index % LAYER_ICON_POOL_COUNT;
 }
 
 // The previous/next-layer names sit in the narrow strip right of the big box. A custom name can be wider

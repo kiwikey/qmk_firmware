@@ -4,7 +4,6 @@
 #include <qp.h>
 
 #include "display/ui_mode.h"     // ui_get_mode()/ui_set_mode()/ui_idle_screen_visible()
-#include "features/webhid_shadow.h" // redirects qp_rect/qp_flush/etc to also mirror over webhid_stream; see that header
 
 #define BOOT_DURATION          4000 // ms
 

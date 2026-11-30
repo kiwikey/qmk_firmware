@@ -21,8 +21,6 @@ typedef enum {
 	UI_MODE_MENU_EDIT,          // editing one main-list value in place
 	UI_MODE_DIAL_LIST,          // "DIAL SETTINGS" sub-page
 	UI_MODE_DIAL_EDIT,          // editing one DIAL SETTINGS value
-	UI_MODE_LAYERS_LIST,        // "LAYERS CONFIG" sub-page
-	UI_MODE_LAYERS_PICK,        // LAYERS CONFIG icon picker
 	UI_MODE_MENU_ABOUT,         // "ABOUT BUILDBOX" screen
 	UI_MODE_MENU_DFU_CONFIRM,   // "BOOT TO DFU" confirmation screen
 	UI_MODE_MENU_DEBUG,         // debug info screen (menu item currently disabled)
@@ -44,6 +42,6 @@ void ui_set_mode(ui_mode_t mode);
 bool ui_mode_is_menu(ui_mode_t mode);
 
 // True only while the idle screen is what's on the panel. Every redraw that can be
-// triggered from the background (VIA, layer changes, sensors, webhid) must check
+// triggered from the background (VIA, layer changes, sensors) must check
 // this before drawing; whatever covers the idle screen redraws it when it closes.
 bool ui_idle_screen_visible(void);

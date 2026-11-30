@@ -29,7 +29,7 @@ const eeprom_custom_t eepdata_default = {
 	KNOB_SENSITIVITY_MEDIUM,  // Knob-function activation sensitivity default
 	1,                        // Unbox tutorial: undone (show it on next boot)
 	1,                        // Screensaver effect: "Rain 1" (matrix_rain_1) - index 0 is "OFF"
-	{  13,   1,   22,   10,  17,  14,  16,  19 }, // Layer icons (layer_icon_pool_icon() indices, qp_widget_layer.c); layers 4-7 are for added layers
+	{  81,  29,  37,  20,  41,  46,  45,  49 }, // Layer icons (layer_icon_pool_icon() indices = Papirus file number - 1, qp_widget_layer.c): kitty, music-player, engineering, graphics; layers 4-7 (added layers): settings, home, games, love
 	SCREENSAVER_IDLE_MIN_DEFAULT, // Screensaver starts after 10 min idle
 	DIAL_HOLD_DEFAULT,        // Hold Button 1 for 3 s to open DIAL SETTINGS
 	LAYER_COUNT_DEFAULT,      // Layers: 4

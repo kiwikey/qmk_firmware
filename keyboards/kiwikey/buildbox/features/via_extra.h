@@ -14,8 +14,8 @@
  *             Survives reflashing and VIA's keymap/macro reset; wiped only by a full EEPROM erase.
  *   - macro names : a second region just below it (VIA_EXTRA_MACRO_EEPROM_ADDR), carved out the same way.
  *             They are separate from the macro content: VIA's macro commands never touch them.
- *   - icons : not stored here - they live in eepdata.layer_icon[] (features/eeprom_custom.h),
- *             the same values the LCD's "LAYERS CONFIG" menu picks. Protocol icon id = pool index + 1.
+ *   - icons : not stored here - they live in eepdata.layer_icon[] (features/eeprom_custom.h).
+ *             Protocol icon id = pool index + 1.
  */
 
 #include "quantum.h"
