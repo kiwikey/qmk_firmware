@@ -83,4 +83,5 @@ static inline uint32_t dial_settings_hold_ms(void) { return (uint32_t)eepdata.di
 void eeprom_custom_load(void);     // read from EEPROM; reset to defaults on a layout_version mismatch; then validate
 void eeprom_custom_save(void);     // write eepdata back (only changed bytes are actually written)
 void eeprom_custom_reset(void);    // eepdata = defaults, and save
+void eeprom_custom_save_active_layer(void); // write only eepdata.active_layer (other unsaved eepdata changes stay unsaved)
 bool eeprom_custom_validate(void); // clamp every out-of-range field back to its default - returns true if anything changed

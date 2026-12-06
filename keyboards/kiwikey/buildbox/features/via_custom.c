@@ -10,25 +10,35 @@
 	#include "display/widgets/tutorial.h"
 	#include "display/widgets/qp_widget_screensaver.h"
 
+// Redraw of the idle screen after a VIA change it shows (theme color, SLEEP value, knob function text).
 // VIA's color picker streams a set_value packet per drag tick - repainting the
 // whole idle screen on every one of those would make the TFT stutter/flicker
 // continuously while the user is still dragging. Debounce with a trailing
 // edge instead: each incoming packet pushes this deferred repaint 1s further
-// into the future, so it only actually fires once, using the latest hue,
+// into the future, so it only actually fires once, using the latest value,
 // after packets stop arriving for a full second.
-#define THEME_COLOR_REPAINT_DEBOUNCE_MS 1000
-static deferred_token theme_color_repaint_token = INVALID_DEFERRED_TOKEN;
+#define IDLE_REPAINT_DEBOUNCE_MS 1000
+static deferred_token idle_repaint_token = INVALID_DEFERRED_TOKEN;
 
-static uint32_t theme_color_repaint_callback(uint32_t trigger_time, void *cb_arg) {
-	theme_color_repaint_token = INVALID_DEFERRED_TOKEN;
+static uint32_t idle_repaint_callback(uint32_t trigger_time, void *cb_arg) {
+	idle_repaint_token = INVALID_DEFERRED_TOKEN;
 	// Only repaint while the idle screen is showing - whatever covers it (menu,
 	// Breakout, tutorial, screensaver) calls ui_refresh() itself when it closes,
-	// which picks up the new hue then.
+	// which picks up the new value then.
 	if (ui_idle_screen_visible()) {
 		ui_refresh();
 	}
 	return 0; // one-shot, don't requeue
 }
+
+static void via_request_idle_repaint(void) {
+	if (idle_repaint_token == INVALID_DEFERRED_TOKEN ||
+		!extend_deferred_exec(idle_repaint_token, IDLE_REPAINT_DEBOUNCE_MS)) {
+		idle_repaint_token = defer_exec(IDLE_REPAINT_DEBOUNCE_MS, idle_repaint_callback, NULL);
+	}
+}
+#else
+static void via_request_idle_repaint(void) {}
 #endif // defined(QUANTUM_PAINTER_ENABLE)
 
 // Not in any public header, but has external linkage in quantum/keyboard.c
@@ -181,7 +191,14 @@ bool via_command_kb(uint8_t *data, uint8_t length) {
 #if defined(BACKLIGHT_ENABLE)
 	if (*command_id == id_custom_set_value && data[1] == id_qmk_backlight_channel && data[2] == id_qmk_backlight_brightness) {
 		uint8_t level = ((uint16_t)data[3] * BACKLIGHT_LEVELS) / UINT8_MAX;
-		eepdata.display_brightness = (level == 0) ? 1 : level;
+		if (level == 0) {
+			// The LCD never goes fully dark from here (the lowest level is 1, as in the menu). QMK's own handler runs
+			// after this (return false) and computes its level from data[3] the same way, so raise data[3] to the
+			// smallest value that gives level 1 - otherwise it would switch the backlight off.
+			level   = 1;
+			data[3] = (UINT8_MAX + BACKLIGHT_LEVELS - 1) / BACKLIGHT_LEVELS;
+		}
+		eepdata.display_brightness = level;
 	} else if (*command_id == id_custom_save && data[1] == id_qmk_backlight_channel) {
 		eeprom_custom_save(); // this channel never reaches via_custom_value_command_kb(), so the usual save path can't run
 	}
@@ -234,6 +251,7 @@ void via_config_set_value( uint8_t *data ) {
 		}
 		case id_knob_func: {
 			eepdata.knob_func = *value_data;
+			via_request_idle_repaint(); // the knob widget shows the function ("VOL", "VS", ...)
 			break;
 		}
 		case id_knob_sensitivity: {
@@ -263,19 +281,14 @@ void via_config_set_value( uint8_t *data ) {
 			// display_timeout_text[] (qp_graphics.h) - VIA's dropdown sends that
 			// index directly, same as id_knob_func/id_knob_sensitivity above.
 			eepdata.display_timeout = *value_data;
+			via_request_idle_repaint(); // the status widget shows it (SLEEP)
 			break;
 		}
 		case id_theme_color: {
 			// "color" type sends [hue, sat]; only hue is stored - GLOBAL_THEME_COLOR
 			// (display/defines.h) keeps sat fixed at 255, there's no theme_sat field
 			eepdata.theme_hue = data[1];
-#if defined(QUANTUM_PAINTER_ENABLE)
-			// See theme_color_repaint_callback() above: debounced, not immediate.
-			if (theme_color_repaint_token == INVALID_DEFERRED_TOKEN ||
-				!extend_deferred_exec(theme_color_repaint_token, THEME_COLOR_REPAINT_DEBOUNCE_MS)) {
-				theme_color_repaint_token = defer_exec(THEME_COLOR_REPAINT_DEBOUNCE_MS, theme_color_repaint_callback, NULL);
-			}
-#endif // defined(QUANTUM_PAINTER_ENABLE)
+			via_request_idle_repaint(); // debounced, not immediate - see idle_repaint_callback() above
 			break;
 		}
 

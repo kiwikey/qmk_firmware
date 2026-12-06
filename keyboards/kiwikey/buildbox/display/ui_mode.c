@@ -26,6 +26,13 @@ void ui_set_mode(ui_mode_t mode) {
 	// (it would show up as a "weird cursor jump" or a burst of volume taps).
 	knob_accumulator = 0;
 
+	// Leaving the idle screen: process_record_display() swallows every key event outside UI_MODE_IDLE, releases
+	// included, so a key still held now (a letter, Shift, ...) would never be released on the host. Release
+	// everything the host thinks is held. (Layers are untouched: a held MO() layer stays until the buttons move it.)
+	if (old_mode == UI_MODE_IDLE && mode != UI_MODE_IDLE) {
+		clear_keyboard();
+	}
+
 	// Leaving the Settings Menu - by Exit, or into Breakout/tutorial, or any other
 	// path - persists whatever was changed in it.
 	if (ui_mode_is_menu(old_mode) && !ui_mode_is_menu(mode)) {

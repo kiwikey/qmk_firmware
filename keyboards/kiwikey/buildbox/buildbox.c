@@ -105,12 +105,46 @@ uint16_t keymap_key_to_keycode(uint8_t layer, keypos_t key) {
 	return keycode;
 }
 
+/*** The keyboard starts on the layer it was last on (eepdata.active_layer, applied in keyboard_post_init_kb()).
+	A layer change is saved LAYER_SAVE_DELAY_MS after the layers stop changing, and only while no key is held, so
+	a layer that is only on while a key is held down (MO(), LT()) is not saved, and quick switching costs no writes.
+	While a layer add/remove is staged, the layer numbers are about to change: SAVE (layer_edit_commit()) sets it then.
+***/
+#define LAYER_SAVE_DELAY_MS 3000
+static deferred_token layer_save_token = INVALID_DEFERRED_TOKEN;
+
+static bool any_key_held(void) {
+	for (uint8_t row = 0; row < MATRIX_ROWS; row++) {
+		if (matrix_get_row(row)) return true;
+	}
+	return false;
+}
+
+static uint32_t layer_save_callback(uint32_t trigger_time, void *cb_arg) {
+	if (any_key_held()) return LAYER_SAVE_DELAY_MS; // try again later
+	layer_save_token = INVALID_DEFERRED_TOKEN;
+	uint8_t layer = get_highest_layer(layer_state);
+	if (!via_extra_layer_edit_pending() && layer < layer_active_count() && layer != eepdata.active_layer) {
+		eepdata.active_layer = layer;
+		eeprom_custom_save_active_layer();
+	}
+	return 0;
+}
+
+static void layer_save_later(void) {
+	if (layer_save_token == INVALID_DEFERRED_TOKEN || !extend_deferred_exec(layer_save_token, LAYER_SAVE_DELAY_MS)) {
+		layer_save_token = defer_exec(LAYER_SAVE_DELAY_MS, layer_save_callback, NULL);
+	}
+}
+
 layer_state_t layer_state_set_kb(layer_state_t state) {
 	state = layer_state_set_user(state);
 
 	// Only the layers that exist can be active: a key that goes to a removed (or never added) layer, e.g. MO(6) with 4 layers,
 	// does nothing instead of switching to a layer whose keys are all blank
 	state &= ((layer_state_t)1 << layer_active_count()) - 1;
+
+	layer_save_later();
 
 	// Only redraw the layer/matrix widgets while the idle screen is actually
 	// showing (see ui_idle_screen_visible(), qp_graphics.c) - e.g. VIA's "Active
@@ -153,13 +187,21 @@ bool rgb_matrix_indicators_advanced_kb(uint8_t led_min, uint8_t led_max) { // Li
 	return false;
 }
 
+// QMK calls suspend_power_down_kb() over and over (about every 17 ms) for as long as the host is
+// suspended, not once - so the panel's "display off" command is sent only on the first call.
+static bool display_suspended = false;
+
 void suspend_power_down_kb(void) {
-	qp_power(bb_display, false);
+	if (!display_suspended) {
+		qp_power(bb_display, false);
+		display_suspended = true;
+	}
 	suspend_power_down_user();
 }
 
 void suspend_wakeup_init_kb(void) {
 	qp_power(bb_display, true);
+	display_suspended = false;
 	#if defined(BACKLIGHT_ENABLE)
 		// QMK's own resume (suspend_wakeup_init_quantum()) has just restored the
 		// backlight from its saved level - re-apply ours, so the panel stays dark

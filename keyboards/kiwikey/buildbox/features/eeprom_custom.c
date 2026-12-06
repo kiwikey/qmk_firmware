@@ -1,5 +1,6 @@
 #include "eeprom_custom.h"
 
+#include <stddef.h> // offsetof()
 #include <qp.h>
 #include "features/knob_custom.h"
 #include "sensor/sensors_handler.h"
@@ -38,6 +39,10 @@ const eeprom_custom_t eepdata_default = {
 
 void eeprom_custom_save(void) {
 	eeprom_update_block(&eepdata, EEPROM_CUSTOM_ADDR, sizeof(eeprom_custom_t));
+}
+
+void eeprom_custom_save_active_layer(void) {
+	eeprom_update_byte((uint8_t *)EEPROM_CUSTOM_ADDR + offsetof(eeprom_custom_t, active_layer), eepdata.active_layer);
 }
 
 void eeprom_custom_reset(void) {

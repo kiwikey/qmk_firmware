@@ -97,7 +97,9 @@ static struct {
 	uint8_t      icon[VIA_EXTRA_LAYERS];
 	uint8_t      hue[VIA_EXTRA_LAYERS];
 	uint8_t      sat[VIA_EXTRA_LAYERS];
+	uint8_t      new_index[VIA_EXTRA_LAYERS]; // [layer number before the edit] = its number after SAVE, LAYER_REMOVED if removed
 } edit;
+#define LAYER_REMOVED 0xFF
 
 /*** Redraw the idle screen after a SET (names/icons show on it). Debounced like the theme-color
 	repaint in via_custom.c: a host that sends several SETs in a row repaints once.
@@ -407,6 +409,7 @@ static void layer_edit_begin(void) {
 	memcpy(edit.icon, eepdata.layer_icon, sizeof(edit.icon));
 	memcpy(edit.hue,  eepdata.layer_hue,  sizeof(edit.hue));
 	memcpy(edit.sat,  eepdata.layer_sat,  sizeof(edit.sat));
+	for (uint8_t i = 0; i < VIA_EXTRA_LAYERS; i++) edit.new_index[i] = i;
 	edit.count  = layer_active_count();
 	edit.active = true;
 }
@@ -442,6 +445,16 @@ static bool layer_edit_remove(uint8_t index) {
 	}
 	layer_edit_reset_slot(last); // the removed layer's data is gone
 	edit.count--;
+
+	// Keep track of where each of the keyboard's current layers ends up, for layer_edit_commit()
+	for (uint8_t i = 0; i < VIA_EXTRA_LAYERS; i++) {
+		if (edit.new_index[i] == LAYER_REMOVED) continue;
+		if (edit.new_index[i] == index) {
+			edit.new_index[i] = LAYER_REMOVED;
+		} else if (edit.new_index[i] > index) {
+			edit.new_index[i]--;
+		}
+	}
 	return true;
 }
 
@@ -464,9 +477,13 @@ static bool layer_edit_commit(void) {
 	names_dirty = true; // SAVE stores the names right after this
 	edit.active = false;
 
-	// Layers that no longer exist cannot stay active
-	if (eepdata.active_layer >= eepdata.layer_count) eepdata.active_layer = 0;
-	layer_and(((layer_state_t)1 << eepdata.layer_count) - 1);
+	// The layer the keyboard is on follows its layer to its new number (back to layer 0 if it was removed).
+	// It is also the layer the keyboard starts on next time (eepdata.active_layer, saved by SAVE right after this).
+	uint8_t now   = get_highest_layer(layer_state);
+	uint8_t layer = (now < VIA_EXTRA_LAYERS) ? edit.new_index[now] : LAYER_REMOVED;
+	if (layer == LAYER_REMOVED || layer >= eepdata.layer_count) layer = 0;
+	eepdata.active_layer = layer;
+	layer_move(layer);
 	via_extra_request_repaint();
 	return true;
 }

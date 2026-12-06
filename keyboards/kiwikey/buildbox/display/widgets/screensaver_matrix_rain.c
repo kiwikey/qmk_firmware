@@ -40,12 +40,19 @@ static void column_reset(uint8_t col, bool initial) {
 	c->frame_accum = (uint8_t)(rand() % c->speed);
 	c->head_char   = '\0';
 
+	// y always stays on the glyph grid (a multiple of SCREENSAVER_GLYPH_H): it only ever moves by whole rows,
+	// so a column starting between rows would end with a glyph hanging off the bottom edge.
 	int16_t above = -(int16_t)(c->trail_len * SCREENSAVER_GLYPH_H);
 	if (initial) {
-		c->y = above + (int16_t)(rand() % (DISPLAY_HEIGHT - above));
+		c->y = above + (int16_t)(rand() % ((DISPLAY_HEIGHT - above) / SCREENSAVER_GLYPH_H)) * SCREENSAVER_GLYPH_H;
 	} else {
-		c->y = above - (int16_t)(rand() % DISPLAY_HEIGHT);
+		c->y = above - (int16_t)(rand() % SCREENSAVER_ROWS) * SCREENSAVER_GLYPH_H;
 	}
+}
+
+// QP doesn't clip (see screensaver_sleeping_zzz.c): draw/erase a cell only if all of it is on the panel
+static bool cell_fully_onscreen(int16_t y) {
+	return y >= 0 && y + SCREENSAVER_GLYPH_H <= DISPLAY_HEIGHT;
 }
 
 static void common_init(bool initial) {
@@ -79,21 +86,21 @@ void screensaver_matrix_rain_step(void) {
 		char    buf[2] = {0};
 
 		// The current head becomes a normal (dimmer) trail cell once it's no longer the newest
-		if (c->head_char && c->y >= 0 && c->y < DISPLAY_HEIGHT) {
+		if (c->head_char && cell_fully_onscreen(c->y)) {
 			buf[0] = c->head_char;
 			qp_drawtext_recolor(bb_display, x, c->y, SCREENSAVER_FONT, buf, SCREENSAVER_MATRIX_TRAIL_COLOR, GLOBAL_BG_COLOR);
 		}
 
 		// Erase the cell scrolling out of the trail's tail
 		int16_t erase_y = c->y - (int16_t)(c->trail_len * SCREENSAVER_GLYPH_H);
-		if (erase_y >= 0 && erase_y < DISPLAY_HEIGHT) {
+		if (cell_fully_onscreen(erase_y)) {
 			qp_rect(bb_display, x, erase_y, x + SCREENSAVER_GLYPH_W - 1, erase_y + SCREENSAVER_GLYPH_H - 1, GLOBAL_BG_COLOR, true);
 		}
 
 		c->y += SCREENSAVER_GLYPH_H;
 		c->head_char = active_charset[rand() % active_charset_len];
 
-		if (c->y >= 0 && c->y < DISPLAY_HEIGHT) {
+		if (cell_fully_onscreen(c->y)) {
 			buf[0] = c->head_char;
 			qp_drawtext_recolor(bb_display, x, c->y, SCREENSAVER_FONT, buf, SCREENSAVER_MATRIX_HEAD_COLOR, GLOBAL_BG_COLOR);
 		}
