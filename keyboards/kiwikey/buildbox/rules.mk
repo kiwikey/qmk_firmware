@@ -11,6 +11,15 @@ COMBO_ENABLE          = yes
 
 INTROSPECTION_KEYMAP_C = features/combos.c
 
+# OTA UPDATE - in-firmware updater driven by the web page (webusb3/, protocol: webusb3/PROTOCOL.md).
+# Self-contained: set to "no" (or delete this block, features/ota_update.* and the hook at the top of
+# via_command_kb() in features/via_custom.c) to remove it completely.
+OTA_UPDATE_ENABLE     = yes
+ifeq ($(strip $(OTA_UPDATE_ENABLE)), yes)
+  OPT_DEFS += -DOTA_UPDATE_ENABLE
+  SRC += features/ota_update.c
+endif
+
 # QUANTUM PAINTER - choose only 1 driver to enable
 QUANTUM_PAINTER_ENABLE = yes
 # QUANTUM_PAINTER_DRIVERS += ili9341_spi
@@ -76,7 +85,7 @@ SRC += \
 # (The old 22x22 batch, display/resources/icons/22x22/, is no longer built: the layer icon pool is the Papirus set below.
 # The files stay on disk; only ico22_gear, the menu's title icon, is still compiled - see the ICONS block above.)
 
-# ICONS - Papirus 22x22 set, 103 icons (display/resources/icons/papirus_set_22x22/). Loaded in qp_includes.c from
+# ICONS - Papirus 22x22 set, 108 icons (display/resources/icons/papirus_set_22x22/). Loaded in qp_includes.c from
 # display/qp_icons_papirus.def (+ qp_icons_papirus_data.h): a new icon needs a line in all three places.
 SRC += \
 	display/resources/icons/papirus_set_22x22/001_text-editor.qgf.c      \
@@ -181,7 +190,12 @@ SRC += \
 	display/resources/icons/papirus_set_22x22/100_discord.qgf.c          \
 	display/resources/icons/papirus_set_22x22/101_teamviewer.qgf.c       \
 	display/resources/icons/papirus_set_22x22/102_steam.qgf.c            \
-	display/resources/icons/papirus_set_22x22/103_retroarch.qgf.c
+	display/resources/icons/papirus_set_22x22/103_retroarch.qgf.c    \
+	display/resources/icons/papirus_set_22x22/104_globe.qgf.c            \
+	display/resources/icons/papirus_set_22x22/105_house.qgf.c            \
+	display/resources/icons/papirus_set_22x22/106_mouse.qgf.c            \
+	display/resources/icons/papirus_set_22x22/107_youtube-play.qgf.c     \
+	display/resources/icons/papirus_set_22x22/108_money.qgf.c
 
 # STRICTER CHECKS - not on by default. Uncomment for an occasional audit build
 # (catches shadowed names and silent narrowing, e.g. a uint16_t stored into a

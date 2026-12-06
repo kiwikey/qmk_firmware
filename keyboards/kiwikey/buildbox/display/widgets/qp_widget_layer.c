@@ -76,10 +76,11 @@ void widget_layer_render_layername(uint8_t layer, uint16_t posx, uint16_t posy) 
 }
 
 // The pool is the Papirus 22x22 set (display/resources/icons/papirus_set_22x22/, list in qp_icons_papirus.def, handles
-// pap_<id> from qp_includes.c) in file order: pool index = file number - 1, protocol icon id = file number (1..103).
+// pap_<id> from qp_includes.c) in file order: the number stored per layer = protocol icon id = file number (1..108).
 // The table holds the ADDRESSES of the handles (constant, so it lives in flash); the handles themselves are
 // filled in by qp_init_load_files() - hence the dereference below.
-painter_image_handle_t layer_icon_pool_icon(uint8_t pool_index) {
+painter_image_handle_t layer_icon_pool_icon(uint8_t file_number) { // Papirus file number 1..LAYER_ICON_POOL_COUNT (0 or above: wraps)
+	uint8_t pool_index = file_number ? file_number - 1 : 0;
 	#define PAP_ICON(id) &pap_##id,
 	static painter_image_handle_t *const pool[] = {
 		#include "display/qp_icons_papirus.def"
@@ -89,7 +90,7 @@ painter_image_handle_t layer_icon_pool_icon(uint8_t pool_index) {
 	return *pool[pool_index % LAYER_ICON_POOL_COUNT];
 }
 
-// Per-layer chosen pool index - backed by eepdata.layer_icon[] (features/
+// Per-layer chosen icon (Papirus file number) - backed by eepdata.layer_icon[] (features/
 // eeprom_custom.h), so it survives a reboot like every other setting.
 uint8_t layer_icon_get_choice(uint8_t layer) {
 	return eepdata.layer_icon[layer % DYNAMIC_KEYMAP_LAYER_COUNT];

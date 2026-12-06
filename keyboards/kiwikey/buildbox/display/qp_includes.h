@@ -19,7 +19,7 @@
 	extern painter_image_handle_t ico12_arrow_right;
 	extern painter_image_handle_t ico22_gear;
 
-	// Papirus 22x22 set, 103 icons: pap_<id> handles (pap_001_text_editor ... pap_103_retroarch), see qp_icons_papirus.def
+	// Papirus 22x22 set, 108 icons: pap_<id> handles (pap_001_text_editor ... pap_108_money), see qp_icons_papirus.def
 	#include "qp_icons_papirus.h"
 
 /* IMAGES & ANIMATIONS */

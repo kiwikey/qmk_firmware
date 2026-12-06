@@ -27,7 +27,7 @@ void widget_layer_render_layername(uint8_t layer, uint16_t posx, uint16_t posy);
 void widget_layer_render_navigation(uint8_t layer);
 
 // Per-layer icon (drawn inside the box by widget_layer_render_layername() above), set from the web app.
-#define LAYER_ICON_POOL_COUNT PAPIRUS_ICON_COUNT // the 103 Papirus 22x22 icons (qp_icons_papirus.def) - see layer_icon_pool_icon()'s definition (qp_widget_layer.c)
+#define LAYER_ICON_POOL_COUNT PAPIRUS_ICON_COUNT // the 108 Papirus 22x22 icons (qp_icons_papirus.def) - see layer_icon_pool_icon()'s definition (qp_widget_layer.c)
 
-painter_image_handle_t layer_icon_pool_icon(uint8_t pool_index);            // pool_index wraps % LAYER_ICON_POOL_COUNT
-uint8_t                layer_icon_get_choice(uint8_t layer);                // currently chosen pool index for that layer
+painter_image_handle_t layer_icon_pool_icon(uint8_t file_number);           // Papirus file number 1..LAYER_ICON_POOL_COUNT
+uint8_t                layer_icon_get_choice(uint8_t layer);                // currently chosen icon (file number) for that layer

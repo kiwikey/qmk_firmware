@@ -30,7 +30,7 @@ const eeprom_custom_t eepdata_default = {
 	KNOB_SENSITIVITY_MEDIUM,  // Knob-function activation sensitivity default
 	1,                        // Unbox tutorial: undone (show it on next boot)
 	1,                        // Screensaver effect: "Rain 1" (matrix_rain_1) - index 0 is "OFF"
-	{  81,  29,  37,  20,  41,  46,  45,  49 }, // Layer icons (layer_icon_pool_icon() indices = Papirus file number - 1, qp_widget_layer.c): kitty, music-player, engineering, graphics; layers 4-7 (added layers): settings, home, games, love
+	{  104,  30,  106,  21,  42,  47,  46,  50 }, // Layer icons = Papirus file number (1..LAYER_ICON_POOL_COUNT, the NNN_ prefix of the file; same number as the web app's icon id): kitty, music-player, engineering, graphics; layers 4-7 (added layers): settings, home, games, love
 	SCREENSAVER_IDLE_MIN_DEFAULT, // Screensaver starts after 10 min idle
 	DIAL_HOLD_DEFAULT,        // Hold Button 1 for 3 s to open DIAL SETTINGS
 	LAYER_COUNT_DEFAULT,      // Layers: 4
@@ -52,6 +52,13 @@ void eeprom_custom_reset(void) {
 
 void eeprom_custom_load(void) {
 	eeprom_read_block(&eepdata, EEPROM_CUSTOM_ADDR, sizeof(eeprom_custom_t));
+
+	// Layout 9 -> 10 changed only the meaning of layer_icon[] (0-based pool index -> Papirus file number, +1): keep the user's settings
+	if (eepdata.layout_version == EEPROM_CUSTOM_LAYOUT_VERSION - 1) {
+		for (uint8_t i = 0; i < EEPROM_CUSTOM_MAX_LAYERS; i++) eepdata.layer_icon[i]++;
+		eepdata.layout_version = EEPROM_CUSTOM_LAYOUT_VERSION;
+		eeprom_custom_save();
+	}
 
 	// Blank/corrupt EEPROM, right after a factory/bootmagic reset, or a layout change
 	// (A version-8 block was already converted in place, before this runs, by via_extra_storage_migrate().)
@@ -85,7 +92,7 @@ bool eeprom_custom_validate(void) {
 	CLAMP_TO_DEFAULT(screensaver_idle_min, eepdata.screensaver_idle_min >= SCREENSAVER_IDLE_MIN_MIN && eepdata.screensaver_idle_min <= SCREENSAVER_IDLE_MIN_MAX);
 	CLAMP_TO_DEFAULT(dial_hold_100ms,    eepdata.dial_hold_100ms >= DIAL_HOLD_MIN && eepdata.dial_hold_100ms <= DIAL_HOLD_MAX);
 	for (uint8_t i = 0; i < EEPROM_CUSTOM_MAX_LAYERS; i++) {
-		CLAMP_TO_DEFAULT(layer_icon[i],  eepdata.layer_icon[i] < LAYER_ICON_POOL_COUNT);
+		CLAMP_TO_DEFAULT(layer_icon[i],  eepdata.layer_icon[i] >= 1 && eepdata.layer_icon[i] <= LAYER_ICON_POOL_COUNT);
 	}
 
 	return changed;

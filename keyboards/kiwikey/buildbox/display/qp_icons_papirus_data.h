@@ -103,3 +103,8 @@
 #include "resources/icons/papirus_set_22x22/101_teamviewer.qgf.h"
 #include "resources/icons/papirus_set_22x22/102_steam.qgf.h"
 #include "resources/icons/papirus_set_22x22/103_retroarch.qgf.h"
+#include "resources/icons/papirus_set_22x22/104_globe.qgf.h"
+#include "resources/icons/papirus_set_22x22/105_house.qgf.h"
+#include "resources/icons/papirus_set_22x22/106_mouse.qgf.h"
+#include "resources/icons/papirus_set_22x22/107_youtube-play.qgf.h"
+#include "resources/icons/papirus_set_22x22/108_money.qgf.h"

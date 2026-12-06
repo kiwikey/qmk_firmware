@@ -15,7 +15,7 @@
  *   - macro names : a second region just below it (VIA_EXTRA_MACRO_EEPROM_ADDR), carved out the same way.
  *             They are separate from the macro content: VIA's macro commands never touch them.
  *   - icons : not stored here - they live in eepdata.layer_icon[] (features/eeprom_custom.h).
- *             Protocol icon id = pool index + 1.
+ *             Protocol icon id = the stored number (Papirus file number).
  */
 
 #include "quantum.h"
@@ -25,6 +25,7 @@
 
 // Operations (spec section 4)
 #define VIA_EXTRA_OP_GET_CAPS         0x01
+#define VIA_EXTRA_OP_GET_FW_VERSION   0x02 // FW_VERSION (config.h) as text, same len + 16-byte field as the layer names (rev 17, W-018)
 #define VIA_EXTRA_OP_GET_LAYER_NAME   0x10
 #define VIA_EXTRA_OP_SET_LAYER_NAME   0x11
 #define VIA_EXTRA_OP_GET_LAYER_ICON   0x20

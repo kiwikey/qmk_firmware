@@ -3,6 +3,7 @@
 #include "eeprom_custom.h"
 #include "display/qp_graphics.h"
 #include "via_extra.h"
+#include "ota_update.h"
 
 #if defined(QUANTUM_PAINTER_ENABLE)
 	#include "display/widgets/qp_menu.h"
@@ -109,6 +110,15 @@ void via_custom_value_command_kb(uint8_t *data, uint8_t length) {
 bool via_command_kb(uint8_t *data, uint8_t length) {
 	uint8_t *command_id   = &(data[0]);
 	uint8_t *command_data = &(data[1]); // aka via_channel_id
+
+	// In-firmware updater (features/ota_update.h): via_extra's channel, ops 0x80..0x86. It builds the reply in place.
+	// To remove the feature, delete this block (see the OTA UPDATE block in rules.mk).
+	#if defined(OTA_UPDATE_ENABLE)
+	if (ota_update_command(data, length)) {
+		raw_hid_send(data, length);
+		return true;
+	}
+	#endif // defined(OTA_UPDATE_ENABLE)
 
 	// via_extra (layer names/icons for the web app, see via_extra.h): its own command byte. via_extra_handle() turns
 	// the request into the reply in place, so just send it back. VIA itself never sends VIA_EXTRA_CMD.

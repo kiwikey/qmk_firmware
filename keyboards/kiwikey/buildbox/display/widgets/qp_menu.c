@@ -139,6 +139,11 @@ static void value_rgb_mode(char *buf, size_t len) {
 	}
 }
 static void rotate_rgb_mode(bool cw) { cw ? rgb_matrix_step_noeeprom() : rgb_matrix_step_reverse_noeeprom(); }
+// Current HUE (0..255) of the RGB Matrix, shown as a number in its own color. The knob steps it
+// by RGB_MATRIX_HUE_STEP (wraps around naturally, it is a uint8_t).
+static void    value_rgb_color(char *buf, size_t len) { snprintf(buf, len, "%d", rgb_matrix_get_hue()); }
+static uint8_t hue_rgb_color(void) { return rgb_matrix_get_hue(); }
+static void    rotate_rgb_color(bool cw) { cw ? rgb_matrix_increase_hue_noeeprom() : rgb_matrix_decrease_hue_noeeprom(); }
 static void commit_rgb_settings(void) { eeconfig_force_flush_rgb_matrix(); }
 
 static void value_intro(char *buf, size_t len) { snprintf(buf, len, "%s", eepdata.display_bootanim ? "ON" : "OFF"); }
@@ -167,11 +172,12 @@ static const menu_item_t menu_items[] = {
 	{ .label = "LCD BRIGHTNESS", .get_value = value_lcd_brightness, .on_rotate = rotate_lcd_brightness },
 	{ .label = "SLEEP",          .get_value = value_sleep,          .on_rotate = rotate_sleep },
 	{ .label = "SCREEN SAVER",   .get_value = value_screensaver,    .on_rotate = rotate_screensaver },
-	{ .label = "DIAL SETTINGS",  .on_select = open_dial_settings },
 	{ .label = "THEME COLOR",    .get_value = value_theme_color, .value_hue = hue_theme_color, .on_rotate = rotate_theme_color },
 
 	{ .label = "RGB MODE",       .get_value = value_rgb_mode,       .on_rotate = rotate_rgb_mode,       .on_edit_done = commit_rgb_settings, .scroll_value = true },
+	{ .label = "RGB COLOR",      .get_value = value_rgb_color,      .value_hue = hue_rgb_color, .on_rotate = rotate_rgb_color, .on_edit_done = commit_rgb_settings },
 	{ .label = "RGB BRIGHTNESS", .get_value = value_rgb_brightness, .on_rotate = rotate_rgb_brightness, .on_edit_done = commit_rgb_settings },
+	{ .label = "DIAL SETTINGS",  .on_select = open_dial_settings },
 	{ .label = "BUILDBOX INTRO", .get_value = value_intro,          .on_rotate = rotate_intro },
 	{ .label = "   ------" }, // divider line
 	{ .label = "ABOUT BUILDBOX", .on_select = action_aboutbuildbox },

@@ -370,7 +370,7 @@ void via_extra_storage_migrate(void) {
 		block.knob_sensitivity    = old.knob_sensitivity;
 		block.unbox_tutorial      = old.unbox_tutorial;
 		block.screensaver_effect  = old.screensaver_effect;
-		memcpy(block.layer_icon, old.layer_icon, VIA_EXTRA_OLD_LAYERS);
+		for (uint8_t i = 0; i < VIA_EXTRA_OLD_LAYERS; i++) block.layer_icon[i] = old.layer_icon[i] + 1; // layout 8 stored a 0-based pool index, now the file number
 		block.screensaver_idle_min = old.screensaver_idle_min;
 		block.dial_hold_100ms     = old.dial_hold_100ms;
 	}
@@ -576,6 +576,7 @@ const char *via_extra_layer_name(uint8_t layer) {
 static int8_t via_extra_args_len(uint8_t op) {
 	switch (op) {
 		case VIA_EXTRA_OP_GET_CAPS:       return 0;
+		case VIA_EXTRA_OP_GET_FW_VERSION: return 0;
 		case VIA_EXTRA_OP_GET_LAYER_NAME: return 1;
 		case VIA_EXTRA_OP_SET_LAYER_NAME: return 1 + 1 + VIA_EXTRA_NAME_FIELD; // layer, len, name field
 		case VIA_EXTRA_OP_GET_LAYER_ICON: return 1;
@@ -624,6 +625,18 @@ bool via_extra_handle(uint8_t *data, uint8_t length) {
 					out[6] = VIA_EXTRA_MACRO_NAME_MAX; // byte 10
 					out[7] = VIA_EXTRA_LAYERS;         // byte 11: the most layers there can be (features bit 6)
 					used   = 8;
+					break;
+				}
+				case VIA_EXTRA_OP_GET_FW_VERSION: {
+					// FW_VERSION as it is on the LCD: printable ASCII, cut at the 16-byte field (spec rev 17, W-018)
+					const char *label = FW_VERSION;
+					uint8_t     len   = (sizeof(FW_VERSION) - 1 < VIA_EXTRA_NAME_FIELD) ? (uint8_t)(sizeof(FW_VERSION) - 1) : VIA_EXTRA_NAME_FIELD; // the literal's own length: strnlen() with a bound past the literal is a compile error (-Wstringop-overread)
+					out[0] = len;
+					memset(out + 1, 0, VIA_EXTRA_NAME_FIELD);
+					for (uint8_t i = 0; i < len; i++) {
+						out[1 + i] = (label[i] >= 0x20 && label[i] <= 0x7E) ? (uint8_t)label[i] : '?';
+					}
+					used = 1 + VIA_EXTRA_NAME_FIELD;
 					break;
 				}
 				case VIA_EXTRA_OP_GET_LAYER_COUNT: {
@@ -720,7 +733,7 @@ bool via_extra_handle(uint8_t *data, uint8_t length) {
 				case VIA_EXTRA_OP_GET_LAYER_ICON: {
 					uint8_t layer = data[3];
 					if (layer >= via_extra_layer_count()) { *status = VIA_EXTRA_STATUS_BAD_ARGS; break; }
-					out[0] = (uint8_t)((edit.active ? edit.icon[layer] : eepdata.layer_icon[layer]) + 1); // protocol id = pool index + 1, so never 0
+					out[0] = edit.active ? edit.icon[layer] : eepdata.layer_icon[layer]; // protocol id = Papirus file number, stored as is (never 0)
 					used   = 1;
 					break;
 				}
@@ -728,10 +741,10 @@ bool via_extra_handle(uint8_t *data, uint8_t length) {
 					uint8_t layer = data[3];
 					uint8_t icon  = data[4];
 					if (layer >= via_extra_layer_count() || icon > VIA_EXTRA_ICON_COUNT) { *status = VIA_EXTRA_STATUS_BAD_ARGS; break; }
-					uint8_t pool_index = icon ? (uint8_t)(icon - 1) : eepdata_default.layer_icon[layer]; // 0 = restore the layer's default icon
-					uint8_t *target    = edit.active ? &edit.icon[layer] : &eepdata.layer_icon[layer];
-					if (*target != pool_index) {
-						*target = pool_index; // reaches EEPROM on SAVE, or whenever eeprom_custom_save() runs (spec section 4)
+					uint8_t file_no = icon ? icon : eepdata_default.layer_icon[layer]; // 0 = restore the layer's default icon
+					uint8_t *target = edit.active ? &edit.icon[layer] : &eepdata.layer_icon[layer];
+					if (*target != file_no) {
+						*target = file_no; // reaches EEPROM on SAVE, or whenever eeprom_custom_save() runs (spec section 4)
 						changed = true;
 						if (!edit.active) via_extra_request_repaint();
 					}

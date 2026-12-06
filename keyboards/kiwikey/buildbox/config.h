@@ -1,6 +1,6 @@
 #pragma once
 
-#define FW_VERSION "FW V261130"
+#define FW_VERSION "FW V261206d"
 
 #define MATRIX_COLS 4
 #define MATRIX_ROWS 5
@@ -10,6 +10,7 @@
 #define I2C1_SCL_PIN GP11
 
 #define TAP_CODE_DELAY 10
+#define RGB_MATRIX_HUE_STEP 2
 
 #if defined(COMBO_ENABLE)
 	#define COMBO_SHOULD_TRIGGER // enables the combo_should_trigger() override in features/combos.c
@@ -84,7 +85,7 @@
 	#define QUANTUM_PAINTER_DISPLAY_TIMEOUT        0   // LCD Timeout handles by custom code
 	// #define QUANTUM_PAINTER_SUPPORTS_256_PALETTE   TRUE
 	#define QUANTUM_PAINTER_SUPPORTS_NATIVE_COLORS TRUE
-	#define QUANTUM_PAINTER_NUM_IMAGES             121  // The maximum number of images/animations that can be loaded at any one time - qp_init_load_files() (qp_includes.c) keeps every image it loads resident (currently 113 = 10 other images + the 103 Papirus icons, +1 briefly for the boot animation), so this must stay >= that count - a shortfall is logged at boot. Each slot costs about 48 bytes of RAM.
+	#define QUANTUM_PAINTER_NUM_IMAGES             121  // The maximum number of images/animations that can be loaded at any one time - qp_init_load_files() (qp_includes.c) keeps every image it loads resident (currently 118 = 10 other images + the 108 Papirus icons, +1 briefly for the boot animation), so this must stay >= that count - a shortfall is logged at boot. Each slot costs about 48 bytes of RAM.
 	#define QUANTUM_PAINTER_NUM_FONTS	           13 	// The maximum number of fonts that can be loaded at any one time.
 	#define QUANTUM_PAINTER_CONCURRENT_ANIMATIONS  2 // The maximum number of animations that can be executed at the same time.
 	// #define QUANTUM_PAINTER_DEBUG	               unset  // Prints out significant amounts of debugging information to CONSOLE output. Significant performance degradation, use only for debugging.

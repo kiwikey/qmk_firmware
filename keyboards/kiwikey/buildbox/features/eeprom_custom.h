@@ -34,7 +34,9 @@ _Static_assert(DYNAMIC_KEYMAP_LAYER_COUNT <= EEPROM_CUSTOM_MAX_LAYERS, "DYNAMIC_
 // 9: the per-layer arrays grew from 4 to 8 entries and layer_count was added. This moved the keymap and the macro
 // buffer too, so version 8 is upgraded by via_extra_storage_migrate() (features/via_extra.c), which runs before this
 // block is read; a version-7 block is no longer upgraded (the board is reset to defaults).
-#define EEPROM_CUSTOM_LAYOUT_VERSION 9
+// 10: layer_icon[] now holds the Papirus file number (1..108) instead of the 0-based pool index; same layout, so
+// eeprom_custom_load() upgrades a version-9 block in place (every icon + 1).
+#define EEPROM_CUSTOM_LAYOUT_VERSION 10
 
 typedef struct {
 	uint8_t active_layer;
@@ -50,7 +52,7 @@ typedef struct {
 	uint8_t knob_sensitivity; // LOW/MEDIUM/HIGH index, see KNOB_SENSITIVITY_* and knob_sensitivity_step[] (sensors_handler.h)
 	uint8_t unbox_tutorial;   // 1 = show the first-boot tutorial (display/widgets/tutorial.c), 0 = already shown/dismissed
 	uint8_t screensaver_effect; // 0 = OFF, 1.. = selected effect; see SCREEN_SAVER_MAXITEMS/screen_saver_effect_list[] (display/widgets/qp_menu.h)
-	uint8_t layer_icon[EEPROM_CUSTOM_MAX_LAYERS]; // pool index into layer_icon_pool_icon() (display/widgets/qp_widget_layer.c) - set from the web app (features/via_extra.c)
+	uint8_t layer_icon[EEPROM_CUSTOM_MAX_LAYERS]; // Papirus file number (1..LAYER_ICON_POOL_COUNT) for layer_icon_pool_icon() (display/widgets/qp_widget_layer.c) - set from the web app (features/via_extra.c)
 	uint8_t screensaver_idle_min; // minutes of no input before the screensaver starts, SCREENSAVER_IDLE_MIN_MIN..MAX - see screensaver_idle_ms()
 	uint8_t dial_hold_100ms;      // how long Button 1 is held to open "DIAL SETTINGS", in 0.1 s units, DIAL_HOLD_MIN..MAX - see dial_settings_hold_ms()
 	uint8_t layer_count;          // layers that exist right now, LAYER_COUNT_MIN..EEPROM_CUSTOM_MAX_LAYERS - see layer_active_count(); changed only by via_extra's SAVE
